@@ -32,12 +32,18 @@ function SignInForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
   const isRegistered = searchParams.get("registered") === "true";
+  const isVerified = searchParams.get("verified") === "true";
   const urlError = searchParams.get("error");
+  const urlCode = searchParams.get("code");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(
-    urlError ? "Authentication failed. Please check your credentials." : null
+    urlCode === "email_not_verified"
+      ? "Please verify your email address before signing in. Check your inbox for the verification link."
+      : urlError
+        ? "Authentication failed. Please check your credentials."
+        : null
   );
   const [isLoading, setIsLoading] = useState(false);
   const [isGitHubLoading, setIsGitHubLoading] = useState(false);
@@ -71,7 +77,13 @@ function SignInForm() {
       });
 
       if (result?.error) {
-        setError("Invalid email or password");
+        if (result.code === "email_not_verified") {
+          setError(
+            "Please verify your email address before signing in. Check your inbox for the verification link."
+          );
+        } else {
+          setError("Invalid email or password");
+        }
         setIsLoading(false);
         return;
       }
@@ -113,14 +125,28 @@ function SignInForm() {
         </p>
       </div>
 
-      {/* Registration Success Alert */}
-      {isRegistered && !error && (
+      {/* Email Verified Success Alert */}
+      {isVerified && !error && (
         <div
           role="status"
           className="flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-emerald-400"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>Account created successfully. Please sign in.</span>
+          <span>Email verified successfully! You can now sign in.</span>
+        </div>
+      )}
+
+      {/* Registration Success Alert */}
+      {isRegistered && !isVerified && !error && (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-emerald-400"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>
+            Account created! Please check your email and click the verification
+            link before signing in.
+          </span>
         </div>
       )}
 

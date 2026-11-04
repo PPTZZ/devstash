@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
+import { generateVerificationToken } from "@/lib/tokens";
+import { sendVerificationEmail } from "@/lib/email";
 
 export async function POST(req: Request) {
   try {
@@ -57,9 +59,13 @@ export async function POST(req: Request) {
       },
     });
 
+    const verificationToken = await generateVerificationToken(normalizedEmail);
+    await sendVerificationEmail(normalizedEmail, verificationToken.token);
+
     return NextResponse.json(
       {
-        message: "User registered successfully",
+        message:
+          "Registration successful. Please check your email to verify your account.",
         user,
       },
       { status: 201 }

@@ -2,22 +2,20 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Layers, AlertCircle, Loader2 } from "lucide-react";
+import { Layers, AlertCircle, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function RegisterPage() {
-  const router = useRouter();
-
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -82,12 +80,53 @@ export default function RegisterPage() {
         return;
       }
 
-      router.push("/sign-in?registered=true");
+      setIsLoading(false);
+      setIsSubmitted(true);
     } catch {
       setError("An unexpected error occurred. Please try again.");
       setIsLoading(false);
     }
   };
+
+  if (isSubmitted) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12 text-foreground">
+        <div className="w-full max-w-md space-y-6 rounded-2xl border border-border/60 bg-card/40 p-6 sm:p-8 shadow-xl backdrop-blur">
+          <div className="flex flex-col items-center space-y-2 text-center">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              <Mail className="h-5 w-5" />
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground pt-2">
+              Check your email
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              We&apos;ve sent a verification link to{" "}
+              <span className="font-medium text-foreground">{email.trim()}</span>
+            </p>
+          </div>
+
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-3 text-xs font-medium text-emerald-400"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+            <span>
+              Click the verification link in your email to activate your account
+              before signing in.
+            </span>
+          </div>
+
+          <Button
+            render={<Link href="/sign-in?registered=true" />}
+            size="lg"
+            className="w-full font-semibold cursor-pointer"
+          >
+            Go to Sign In
+          </Button>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12 text-foreground">

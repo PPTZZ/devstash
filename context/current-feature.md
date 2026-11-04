@@ -2,14 +2,22 @@
 [//]: # (After the status is changed to complete leave only the Current Feature, Status and History sections populated. The content Goals and the Notes can be cleared excepting the descriptive comments.)
 
 ## Current Feature
-Auth UI - Sign In, Register & Sign Out
+Email Verification on Register
 
 ## Status
-Complete
+In Progress
 
 ## Goals
+- Generate a verification token when a new user registers with email and password, and store it in the `VerificationToken` table.
+- Send a verification email to the newly registered user via Resend containing a clickable verification link.
+- Create an email verification endpoint/page to validate the token, mark the user's `emailVerified` timestamp, and delete the used token.
+- Prevent unverified credentials users from signing in until they have clicked the verification link in their email.
+- Provide clear user feedback on the Register, Verification, and Sign In pages regarding email verification status.
 
 ## Notes
+- Use the `Resend` SDK for sending transactional verification emails.
+- `RESEND_API_KEY` is already configured in the `.env` file.
+- Ensure OAuth users (e.g., GitHub) continue to work seamlessly without requiring manual email verification.
 
 ## History
 - Switched to `feature/dashboard-ui-phase-2` branch.

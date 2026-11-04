@@ -7,6 +7,6 @@
    - Create unit tests using Vitest
    - Focus on server actions and utilities (not components)
    - Test happy path and error cases
-   - Do not write tests just to write them. Use your best judgement
+   - Do not write tests just to write them. Use your best judgment
 5. Run `pnpm test` to verify all tests pass.
 6. Report test coverage for the new feature code.
