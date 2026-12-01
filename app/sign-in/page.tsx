@@ -34,6 +34,7 @@ function SignInForm() {
   const isRegistered = searchParams.get("registered") === "true";
   const requiresVerification = searchParams.get("verify") === "true";
   const isVerified = searchParams.get("verified") === "true";
+  const isPasswordReset = searchParams.get("reset") === "true";
   const urlError = searchParams.get("error");
   const urlCode = searchParams.get("code");
 
@@ -126,8 +127,22 @@ function SignInForm() {
         </p>
       </div>
 
+      {/* Password Reset Success Alert */}
+      {isPasswordReset && !error && (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-emerald-400"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>
+            Password reset successfully! You can now sign in with your new
+            password.
+          </span>
+        </div>
+      )}
+
       {/* Email Verified Success Alert */}
-      {isVerified && !error && (
+      {isVerified && !isPasswordReset && !error && (
         <div
           role="status"
           className="flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-emerald-400"
@@ -138,7 +153,7 @@ function SignInForm() {
       )}
 
       {/* Registration Success Alert */}
-      {isRegistered && !isVerified && !error && (
+      {isRegistered && !isVerified && !isPasswordReset && !error && (
         <div
           role="status"
           className="flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-emerald-400"
@@ -187,12 +202,20 @@ function SignInForm() {
         </div>
 
         <div className="space-y-1.5">
-          <label
-            htmlFor="password"
-            className="text-xs font-medium text-foreground"
-          >
-            Password
-          </label>
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="password"
+              className="text-xs font-medium text-foreground"
+            >
+              Password
+            </label>
+            <Link
+              href="/forgot-password"
+              className="text-xs font-medium text-primary hover:underline underline-offset-4"
+            >
+              Forgot password?
+            </Link>
+          </div>
           <Input
             id="password"
             name="password"

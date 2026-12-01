@@ -5,7 +5,7 @@
 
 ## Current Feature
 
-Email Verification Feature Toggle
+Forgot Password Flow
 
 ## Status
 
@@ -13,21 +13,21 @@ In Progress
 
 ## Goals
 
-- Add a centralized feature flag (e.g., `ENABLE_EMAIL_VERIFICATION` env variable wrapped in a shared helper) to easily enable or disable the email verification system.
-- Document the new flag in `.env.example` (and update local `.env`).
-- Update `POST /api/auth/register` so that when email verification is disabled, it skips token generation and Resend email delivery, creates the user ready to sign in (setting `emailVerified`), and returns `requiresVerification` in the response payload.
-- Update `auth.ts` (`Credentials` provider) so that when email verification is disabled, the `emailVerified` gate is bypassed and users can sign in immediately.
-- Update `app/register/page.tsx` and `app/sign-in/page.tsx` so the post-registration UI and sign-in banners reflect whether email verification is required (skipping the "Check your email" screen when disabled).
-- Update and add unit tests covering both enabled and disabled flag states, and verify `pnpm test`, `pnpm lint`, and `pnpm build` pass cleanly.
+- Add a "Forgot password?" link on the Sign In page (`/sign-in`) that navigates to `/forgot-password`.
+- Add password reset token generation and validation utilities in `lib/tokens.ts` using the existing `VerificationToken` Prisma model.
+- Add a password reset email helper in `lib/email.ts` using Resend to send `/reset-password?token=...` links.
+- Create `POST /api/auth/forgot-password` to generate a reset token and send the reset email without revealing whether an email address is registered.
+- Create the `/forgot-password` page where users can submit their email address and see confirmation feedback.
+- Create `POST /api/auth/reset-password` to verify the reset token and expiration, update `user.passwordHash` (bcrypt, 12 rounds), and delete the consumed token.
+- Create the `/reset-password` page with new password and confirm password fields, token validation/error states, and a success redirect or link to `/sign-in`.
 
 ## Notes
 
-- **Context / Problem**: Resend does not currently have a custom domain linked, which restricts sending verification emails only to the Resend account owner's email address. Disabling email verification via a toggle allows registering and testing with arbitrary email addresses until a domain is configured.
-- **Recommended Approach (Env Variable)**: A server-side environment variable (e.g., `ENABLE_EMAIL_VERIFICATION="true" | "false"`) accessed via a single helper function (e.g., `lib/config.ts` or `lib/auth-config.ts`). Zero DB overhead, works seamlessly across local/preview/production environments, and easy to flip back on once a Resend domain is verified.
-- **Alternative Options to Consider Before `feature start`**:
-  - **Code constant / config file**: Simplest if you never need per-environment toggling, though toggling in prod requires a commit/redeploy.
-  - **Database-backed app setting**: Allows toggling at runtime without restarting/redeploying, but adds a schema migration and DB read on auth flows (likely overkill for a temporary Resend domain limitation).
-- **Affected Files**: `.env.example`, `app/api/auth/register/route.ts`, `auth.ts`, `app/register/page.tsx`, `app/sign-in/page.tsx`, plus a small flag helper and Vitest tests.
+- **Constraint:** Use the existing `VerificationToken` Prisma model (`identifier`, `token`, `expires`) for password reset tokens — no schema changes or new models required.
+- Namespace `identifier` (e.g., `password-reset:<normalized-email>`) so password reset tokens do not collide with or overwrite email verification tokens.
+- Use a shorter expiration window for password reset tokens (e.g., 1 hour) and delete any prior reset tokens for the same identifier before creating a new one.
+- Prevent account enumeration by returning a generic success message from `/api/auth/forgot-password` regardless of whether a matching credentials account exists.
+- Follow existing auth UI patterns (`/sign-in`, `/register`, `/verify-email`) and email conventions in `lib/email.ts`.
 
 ## History
 
@@ -135,3 +135,9 @@ In Progress
 - Updated `auth.ts` to block unverified credentials users from signing in (`EmailNotVerifiedError` with `code = "email_not_verified"`).
 - Updated `app/register/page.tsx` and `app/sign-in/page.tsx` with email verification status messaging.
 - Added Vitest unit tests (`lib/__tests__/tokens.test.ts`, `lib/__tests__/email.test.ts`, `app/api/auth/verify-email/__tests__/route.test.ts`, `app/api/auth/register/__tests__/route.test.ts`) and verified `pnpm test`, `pnpm lint`, and `pnpm build` with 0 errors.
+- Checked out feature branch `feature/email-verification-toggle`.
+- Created `lib/config.ts` with `isEmailVerificationEnabled()` backed by `ENABLE_EMAIL_VERIFICATION` (fail-safe default `true` unless set to `"false"`) and documented it in `.env.example` / `.env`.
+- Updated `POST /api/auth/register` to skip verification token generation and Resend emails, auto-verify new users (`emailVerified`), and return `requiresVerification` when disabled.
+- Updated `auth.ts` (`Credentials` provider) to bypass the `emailVerified` check when email verification is disabled.
+- Updated `app/register/page.tsx` and `app/sign-in/page.tsx` to skip the "Check your email" screen and show accurate sign-in status banners based on verification requirement.
+- Added `lib/__tests__/config.test.ts`, updated `app/api/auth/register/__tests__/route.test.ts`, and verified `pnpm test` (19/19), `pnpm lint`, and `pnpm build` cleanly with 0 errors.

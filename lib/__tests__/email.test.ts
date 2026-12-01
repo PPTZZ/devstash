@@ -14,7 +14,7 @@ vi.mock("resend", () => ({
   ),
 }));
 
-import { sendVerificationEmail } from "@/lib/email";
+import { sendVerificationEmail, sendPasswordResetEmail } from "@/lib/email";
 
 describe("sendVerificationEmail", () => {
   const originalEnv = process.env;
@@ -84,5 +84,56 @@ describe("sendVerificationEmail", () => {
     await expect(
       sendVerificationEmail("user@example.com", "token-abc")
     ).rejects.toThrow("Invalid API key");
+  });
+});
+
+describe("sendPasswordResetEmail", () => {
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env = { ...originalEnv };
+    delete process.env.NEXT_PUBLIC_APP_URL;
+    delete process.env.NEXTAUTH_URL;
+    delete process.env.RESEND_FROM_EMAIL;
+  });
+
+  afterEach(() => {
+    process.env = originalEnv;
+  });
+
+  it("sends password reset email with /reset-password link", async () => {
+    mockSend.mockResolvedValue({
+      data: { id: "email_reset_1" },
+      error: null,
+    });
+
+    const result = await sendPasswordResetEmail(
+      "user@example.com",
+      "reset-tok-123"
+    );
+
+    expect(result).toEqual({ id: "email_reset_1" });
+    expect(mockSend).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: "DevStash <onboarding@resend.dev>",
+        to: ["user@example.com"],
+        subject: "Reset your DevStash password",
+        html: expect.stringContaining(
+          "http://localhost:3000/reset-password?token=reset-tok-123"
+        ),
+      })
+    );
+  });
+
+  it("throws when Resend returns an error", async () => {
+    mockSend.mockResolvedValue({
+      data: null,
+      error: { message: "Rate limited", name: "rate_limit_exceeded" },
+    });
+
+    await expect(
+      sendPasswordResetEmail("user@example.com", "reset-tok-123")
+    ).rejects.toThrow("Rate limited");
   });
 });
