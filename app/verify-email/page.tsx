@@ -4,7 +4,8 @@ import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Layers, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
@@ -103,13 +104,12 @@ function VerifyEmailContent() {
             <span>{message}</span>
           </div>
 
-          <Button
-            render={<Link href="/sign-in?verified=true" />}
-            size="lg"
-            className="w-full font-semibold cursor-pointer"
+          <Link
+            href="/sign-in?verified=true"
+            className={cn(buttonVariants({ size: "lg" }), "w-full font-semibold")}
           >
             Continue to Sign In
-          </Button>
+          </Link>
         </div>
       )}
 
@@ -124,13 +124,12 @@ function VerifyEmailContent() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <Button
-              render={<Link href="/sign-in" />}
-              size="lg"
-              className="w-full font-semibold cursor-pointer"
+            <Link
+              href="/sign-in"
+              className={cn(buttonVariants({ size: "lg" }), "w-full font-semibold")}
             >
               Back to Sign In
-            </Button>
+            </Link>
             <p className="text-center text-xs text-muted-foreground pt-1">
               Need a new account?{" "}
               <Link

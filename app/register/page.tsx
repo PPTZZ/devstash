@@ -4,8 +4,9 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Layers, AlertCircle, CheckCircle2, Loader2, Mail } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -123,13 +124,12 @@ export default function RegisterPage() {
             </span>
           </div>
 
-          <Button
-            render={<Link href="/sign-in?registered=true&verify=true" />}
-            size="lg"
-            className="w-full font-semibold cursor-pointer"
+          <Link
+            href="/sign-in?registered=true&verify=true"
+            className={cn(buttonVariants({ size: "lg" }), "w-full font-semibold")}
           >
             Go to Sign In
-          </Button>
+          </Link>
         </div>
       </main>
     );

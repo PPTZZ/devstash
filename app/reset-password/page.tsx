@@ -1,7 +1,8 @@
 import React from "react";
 import Link from "next/link";
 import { Layers, AlertCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { validatePasswordResetToken } from "@/lib/tokens";
 import { ResetPasswordForm } from "./ResetPasswordForm";
 
@@ -43,13 +44,12 @@ export default async function ResetPasswordPage({
           </div>
 
           <div className="flex flex-col gap-2">
-            <Button
-              render={<Link href="/forgot-password" />}
-              size="lg"
-              className="w-full font-semibold cursor-pointer"
+            <Link
+              href="/forgot-password"
+              className={cn(buttonVariants({ size: "lg" }), "w-full font-semibold")}
             >
               Request new reset link
-            </Button>
+            </Link>
             <p className="text-center text-xs text-muted-foreground pt-1">
               Remember your password?{" "}
               <Link
