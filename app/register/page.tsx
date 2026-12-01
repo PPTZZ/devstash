@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Layers, AlertCircle, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,7 @@ import { Input } from "@/components/ui/input";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -72,6 +74,7 @@ export default function RegisterPage() {
       const data = (await response.json()) as {
         error?: string;
         message?: string;
+        requiresVerification?: boolean;
       };
 
       if (!response.ok) {
@@ -81,6 +84,10 @@ export default function RegisterPage() {
       }
 
       setIsLoading(false);
+      if (data.requiresVerification === false) {
+        router.push("/sign-in?registered=true");
+        return;
+      }
       setIsSubmitted(true);
     } catch {
       setError("An unexpected error occurred. Please try again.");
@@ -117,7 +124,7 @@ export default function RegisterPage() {
           </div>
 
           <Button
-            render={<Link href="/sign-in?registered=true" />}
+            render={<Link href="/sign-in?registered=true&verify=true" />}
             size="lg"
             className="w-full font-semibold cursor-pointer"
           >

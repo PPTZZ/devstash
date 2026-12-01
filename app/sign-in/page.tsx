@@ -32,6 +32,7 @@ function SignInForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
   const isRegistered = searchParams.get("registered") === "true";
+  const requiresVerification = searchParams.get("verify") === "true";
   const isVerified = searchParams.get("verified") === "true";
   const urlError = searchParams.get("error");
   const urlCode = searchParams.get("code");
@@ -144,8 +145,9 @@ function SignInForm() {
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>
-            Account created! Please check your email and click the verification
-            link before signing in.
+            {requiresVerification
+              ? "Account created! Please check your email and click the verification link before signing in."
+              : "Account created! You can now sign in."}
           </span>
         </div>
       )}

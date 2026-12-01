@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
+import { isEmailVerificationEnabled } from "@/lib/config";
 import { generateVerificationToken } from "@/lib/tokens";
 import { sendVerificationEmail } from "@/lib/email";
 
@@ -44,12 +45,14 @@ export async function POST(req: Request) {
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
+    const requiresVerification = isEmailVerificationEnabled();
 
     const user = await db.user.create({
       data: {
         name: name?.trim() || null,
         email: normalizedEmail,
         passwordHash,
+        ...(requiresVerification ? {} : { emailVerified: new Date() }),
       },
       select: {
         id: true,
@@ -59,13 +62,18 @@ export async function POST(req: Request) {
       },
     });
 
-    const verificationToken = await generateVerificationToken(normalizedEmail);
-    await sendVerificationEmail(normalizedEmail, verificationToken.token);
+    if (requiresVerification) {
+      const verificationToken =
+        await generateVerificationToken(normalizedEmail);
+      await sendVerificationEmail(normalizedEmail, verificationToken.token);
+    }
 
     return NextResponse.json(
       {
-        message:
-          "Registration successful. Please check your email to verify your account.",
+        message: requiresVerification
+          ? "Registration successful. Please check your email to verify your account."
+          : "Registration successful. You can now sign in.",
+        requiresVerification,
         user,
       },
       { status: 201 }

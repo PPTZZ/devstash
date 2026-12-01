@@ -1,25 +1,36 @@
+# Feature Tracking
+
 [//]: # (Never delete the section titles or the comments that explain each section.)
 [//]: # (After the status is changed to complete leave only the Current Feature, Status and History sections populated. The content Goals and the Notes can be cleared excepting the descriptive comments.)
 
 ## Current Feature
-Email Verification on Register
+
+Email Verification Feature Toggle
 
 ## Status
+
 In Progress
 
 ## Goals
-- Generate a verification token when a new user registers with email and password, and store it in the `VerificationToken` table.
-- Send a verification email to the newly registered user via Resend containing a clickable verification link.
-- Create an email verification endpoint/page to validate the token, mark the user's `emailVerified` timestamp, and delete the used token.
-- Prevent unverified credentials users from signing in until they have clicked the verification link in their email.
-- Provide clear user feedback on the Register, Verification, and Sign In pages regarding email verification status.
+
+- Add a centralized feature flag (e.g., `ENABLE_EMAIL_VERIFICATION` env variable wrapped in a shared helper) to easily enable or disable the email verification system.
+- Document the new flag in `.env.example` (and update local `.env`).
+- Update `POST /api/auth/register` so that when email verification is disabled, it skips token generation and Resend email delivery, creates the user ready to sign in (setting `emailVerified`), and returns `requiresVerification` in the response payload.
+- Update `auth.ts` (`Credentials` provider) so that when email verification is disabled, the `emailVerified` gate is bypassed and users can sign in immediately.
+- Update `app/register/page.tsx` and `app/sign-in/page.tsx` so the post-registration UI and sign-in banners reflect whether email verification is required (skipping the "Check your email" screen when disabled).
+- Update and add unit tests covering both enabled and disabled flag states, and verify `pnpm test`, `pnpm lint`, and `pnpm build` pass cleanly.
 
 ## Notes
-- Use the `Resend` SDK for sending transactional verification emails.
-- `RESEND_API_KEY` is already configured in the `.env` file.
-- Ensure OAuth users (e.g., GitHub) continue to work seamlessly without requiring manual email verification.
+
+- **Context / Problem**: Resend does not currently have a custom domain linked, which restricts sending verification emails only to the Resend account owner's email address. Disabling email verification via a toggle allows registering and testing with arbitrary email addresses until a domain is configured.
+- **Recommended Approach (Env Variable)**: A server-side environment variable (e.g., `ENABLE_EMAIL_VERIFICATION="true" | "false"`) accessed via a single helper function (e.g., `lib/config.ts` or `lib/auth-config.ts`). Zero DB overhead, works seamlessly across local/preview/production environments, and easy to flip back on once a Resend domain is verified.
+- **Alternative Options to Consider Before `feature start`**:
+  - **Code constant / config file**: Simplest if you never need per-environment toggling, though toggling in prod requires a commit/redeploy.
+  - **Database-backed app setting**: Allows toggling at runtime without restarting/redeploying, but adds a schema migration and DB read on auth flows (likely overkill for a temporary Resend domain limitation).
+- **Affected Files**: `.env.example`, `app/api/auth/register/route.ts`, `auth.ts`, `app/register/page.tsx`, `app/sign-in/page.tsx`, plus a small flag helper and Vitest tests.
 
 ## History
+
 - Switched to `feature/dashboard-ui-phase-2` branch.
 - Implemented `SidebarContext` provider to handle responsive sidebar states (collapsible desktop view and overlay mobile drawer).
 - Updated `TopBar` to toggle sidebar state on `PanelLeft` button click.
@@ -41,7 +52,7 @@ In Progress
 - Installed Prisma 7 packages (`prisma@7.9.1`, `@prisma/client`, `@prisma/adapter-neon`, `@neondatabase/serverless`, `ws`).
 - Defined complete data model schema in `prisma/schema.prisma` using `provider = "prisma-client"`.
 - Created `prisma.config.ts` using `defineConfig` for connection configuration.
-- Instantiated database client singleton in `src/lib/db.ts` using `@prisma/adapter-neon` and WebSocket configuration.
+- Instantiated database client singleton in `src/lib/db.ts` using `@prisma/adapter-neon` and WebSocket configuration.7
 - Generated Prisma Client to `src/generated/prisma`.
 - Created `.env` and `.env.example` templates for database connection URLs.
 - Added database CLI scripts (`db:generate`, `db:migrate`, `db:deploy`, `db:studio`) to `package.json`.
@@ -87,15 +98,12 @@ In Progress
 - Created and checked out feature branch `feature/quick-wins-db-sidebar`.
 - Added composite index `@@index([userId, isFavorite])` to `Collection` model in `prisma/schema.prisma` and generated Prisma Client.
 - Optimized `collectionIncludeConfig` in `lib/db/collections.ts` with lean field selection and added `userId` parameter to `getSidebarCollections`.
-- Decomposed monolithic `Sidebar.tsx` (372 lines) into 4 modular sub-components in `components/dashboard/sidebar/` (`SidebarItemTypes.tsx`, `SidebarCollections.tsx`, `SidebarUserProfile.tsx`, `SidebarMobileDrawer.tsx`).
+- Decomposed monolithic `Sidebar.tsx` (372 lines) into 4 modular subcomponents in `components/dashboard/sidebar/` (`SidebarItemTypes.tsx`, `SidebarCollections.tsx`, `SidebarUserProfile.tsx`, `SidebarMobileDrawer.tsx`).
 - Verified `pnpm lint` and `pnpm build` cleanly with 0 errors.
 - Created and checked out feature branch `feature/memoize-sidebar-context`.
 - Memoized `toggleSidebar` and `closeMobileSidebar` with `useCallback` and provider `value` object with `useMemo` in `SidebarContext.tsx`.
 - Memoized item types array sorting with `useMemo` and wrapped `SidebarItemTypes`, `SidebarCollections`, and `SidebarUserProfile` in `React.memo`.
 - Verified `pnpm lint` (0 errors) and `pnpm build` (clean Next.js compilation).
-
-
-
 - Loaded feature spec `context/features/auth-phase-1-spec.md` and checked out feature branch `feature/auth-phase-1`.
 - Installed `next-auth@beta` and `@auth/prisma-adapter`.
 - Created edge-compatible `auth.config.ts` with GitHub provider.
@@ -116,5 +124,14 @@ In Progress
 - Created reusable `UserAvatar` and `getInitials` component in `components/ui/user-avatar.tsx` handling GitHub profile images and initials fallback.
 - Built custom Sign In page in `app/sign-in/page.tsx` with email/password fields, GitHub sign-in button, `/register` link, and form validation/error display.
 - Built custom Register page in `app/register/page.tsx` with name, email, password, and confirm password fields, validation, submission to `/api/auth/register`, and redirect to `/sign-in`.
-- Updated `SidebarUserProfile.tsx` with `UserAvatar`, user name/email display, avatar click dropup menu with "Sign out", and `/profile` icon link.
+- Updated `SidebarUserProfile.tsx` with `UserAvatar`, username/email display, avatar click dropup menu with "Sign out", and `/profile` icon link.
 - Verified `pnpm lint` and `pnpm build` cleanly with 0 errors.
+- Checked out feature branch `feature/email-verification-on-register`.
+- Installed `resend` and `vitest` (`@vitest/coverage-v8`) packages.
+- Created `lib/tokens.ts` with `generateVerificationToken` to generate 24-hour verification tokens in `db.verificationToken`.
+- Created `lib/email.ts` with `sendVerificationEmail` using Resend SDK (`RESEND_API_KEY`) to send verification emails with `/verify-email?token=...` links.
+- Updated `POST /api/auth/register` to generate a verification token and send a verification email upon registration.
+- Created `/api/auth/verify-email` (`POST` and `GET`) and `/verify-email` page to validate tokens, set `user.emailVerified`, and delete used tokens.
+- Updated `auth.ts` to block unverified credentials users from signing in (`EmailNotVerifiedError` with `code = "email_not_verified"`).
+- Updated `app/register/page.tsx` and `app/sign-in/page.tsx` with email verification status messaging.
+- Added Vitest unit tests (`lib/__tests__/tokens.test.ts`, `lib/__tests__/email.test.ts`, `app/api/auth/verify-email/__tests__/route.test.ts`, `app/api/auth/register/__tests__/route.test.ts`) and verified `pnpm test`, `pnpm lint`, and `pnpm build` with 0 errors.
